@@ -119,7 +119,12 @@ h1{margin:0;font-family:var(--f-head);font-size:44px;line-height:52px;font-weigh
 .flow .cnt{font-family:var(--f-head);font-size:17px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text)}
 .flow .cnt.zero{color:var(--faint)}
 .flow .cnt.fresh{display:inline-block;animation:fade var(--fade) ease-out forwards}
-.flow .cap{font-size:12px;color:var(--muted)}
+.flow .cap{font-size:12px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto}
+.flow.lane{flex-direction:row;align-items:center;gap:8px;height:24px;padding:0 12px;transform:translate(-50%,-50%);background:var(--bg);white-space:nowrap}
+.flow.lane .cnt{font-size:15px;line-height:20px}
+.flow.lane .ln{font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--loop);text-transform:uppercase}
+.flow.lane .cap{max-width:none}
+.flow.lane .sw{margin-top:0}
 .flow.stall .cnt,.flow.stall .cap{color:#F6D27A;font-weight:600}
 .flow .sw{margin-top:2px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#1a1408;background:#F2C14E}
 .flow.loop .cap{max-width:260px}
@@ -149,7 +154,7 @@ h1{margin:0;font-family:var(--f-head);font-size:44px;line-height:52px;font-weigh
 .where span.s b{color:var(--strong)}
 .log{display:flex;flex-direction:column;gap:2px}
 .log .e{display:flex;align-items:center;gap:12px;height:32px;padding:0 8px;margin:0 -8px;border-radius:8px}
-.log .tm{font-family:var(--f-mono);font-size:12px;color:var(--muted);flex:none;width:68px}
+.log .tm{font-family:var(--f-mono);font-size:12px;color:var(--muted);flex:none;min-width:68px;white-space:nowrap}
 .log .tx{flex:1;min-width:0;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .log .empty{font-size:14px;color:var(--muted);padding:12px 0}
 .footer{position:absolute;left:64px;display:flex;align-items:center;gap:18px;font-size:13px;color:var(--muted)}
@@ -248,6 +253,14 @@ function toast(msg, err) {
   t.className = 'show' + (err ? ' err' : '');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.className = ''; }, err ? 6000 : 3000);
+}
+// "10:00:00" today; "yesterday 10:00" or "Thu 11 Dec 10:00" otherwise, so an old feed never reads as today's.
+function stamp(d) {
+  const now = new Date(), same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (same(d, now)) return hhmmss(d);
+  const hm = hhmmss(d).slice(0, 5), y = new Date(now); y.setDate(now.getDate() - 1);
+  if (same(d, y)) return 'yesterday ' + hm;
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : '') + ' ' + hm;
 }
 function hhmmss(d) {
   const p = (n) => String(n).padStart(2, '0');
@@ -459,7 +472,7 @@ function ingest(feed, why) {
 }
 function feedTime(f) { const d = f && f.generatedAt ? new Date(f.generatedAt) : new Date(); return isNaN(d) ? new Date() : d; }
 function pushLog(feed, text, delta, tone) {
-  S.log.unshift({ time: hhmmss(feedTime(feed)), text: text, delta: delta, tone: tone, seq: S.logSeq });
+  S.log.unshift({ time: stamp(feedTime(feed)), text: text, delta: delta, tone: tone, seq: S.logSeq });
 }
 function addLog(prev, cur) {
   // Lines are unshifted, so push the least important first: when the log is trimmed to
@@ -618,7 +631,7 @@ function renderStatus() {
   if (!S.feed) { state = 'off'; label = 'Waiting for feed'; }
   const src = S.source === 'demo' ? 'Demo data' : S.source === 'url' ? 'Feed: ' + (bareUrl(S.feedUrl).replace(/^https?:\/\//, '').slice(0, 28)) : S.source === 'watch' && S.fileHandle ? 'Watching: ' + S.fileHandle.name : 'File';
   el.innerHTML = '<span class="beat ' + (state === 'live' ? '' : state) + '"></span><b>' + esc(label) + '</b>' +
-    (S.feed ? '<span class="t">updated ' + hhmmss(feedTime(S.feed)) + '</span>' : '') + '<span class="src">' + esc(src) + '</span>';
+    (S.feed ? '<span class="t">updated ' + stamp(feedTime(S.feed)) + '</span>' : '') + '<span class="src">' + esc(src) + '</span>';
 }
 function renderFooter() {
   const st = S.config.states;
@@ -657,7 +670,7 @@ function geometry() {
     const a = ids[ids.length - 1], b = ids[0];
     if (!c.connectors.some((k) => (k.from === a && k.to === b) || (k.to === b && k.route === 'outside'))) svg += '<path d="' + quad(P[a], P[b], hub, 90).d + '" style="stroke:var(--line);stroke-width:2;stroke-dasharray:2 8"></path>';
   }
-  const paths = {};
+  const paths = {}, lanes = {};
   let laneIdx = 0;
   c.connectors.forEach((k) => {
     const A = P[k.from], B = P[k.to];
@@ -680,6 +693,7 @@ function geometry() {
       } else {
         const lane = 188 + cs.h + 52 + laneIdx * 28;
         laneIdx += 1;
+        lanes[k.id] = { y: lane, ax: A.x, bx: B.x };
         const y1 = A.y + cs.h / 2, y2 = B.y + cs.h / 2 + 1;
         d = 'M ' + R(A.x) + ' ' + R(y1) + ' L ' + R(A.x) + ' ' + lane + ' L ' + R(B.x) + ' ' + lane + ' L ' + R(B.x) + ' ' + R(y2);
       }
@@ -720,11 +734,15 @@ function geometry() {
     let low = m;
     if (k.route === 'outside' && orbit) { for (let i = 0; i <= 60; i++) { const q = el.getPointAtLength(L * i / 60); if (q.y > low.y) low = q; } }
     S.geo[k.id] = { x: m.x, y: m.y, ang: Math.atan2(ty, tx) * 180 / Math.PI, nx: nx, ny: ny, outside: k.route === 'outside', low: { x: low.x, y: low.y } };
+    // Row layout, routed along a lane under the blocks: the label sits on the lane's middle, so the arrow moves towards the end it points at.
+    const ln = lanes[k.id];
+    if (ln) Object.assign(S.geo[k.id], { lane: ln, cx: ln.bx + (ln.ax - ln.bx) * 0.12, cy: ln.y, cang: ln.bx > ln.ax ? 0 : 180 });
   });
   $('#chevs').innerHTML = c.connectors.map((k) => {
     const g = S.geo[k.id];
     if (!g) return '';
-    return '<div class="chev" id="ch-' + k.id + '" style="left:' + R(g.x - 8) + 'px;top:' + R(g.y - 8) + 'px;transform:rotate(' + g.ang.toFixed(1) + 'deg)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 L11 8 L6 13"></path></svg></div>';
+    const cx = g.lane ? g.cx : g.x, cy = g.lane ? g.cy : g.y, ca = g.lane ? g.cang : g.ang;
+    return '<div class="chev" id="ch-' + k.id + '" style="left:' + R(cx - 8) + 'px;top:' + R(cy - 8) + 'px;transform:rotate(' + ca.toFixed(1) + 'deg)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 L11 8 L6 13"></path></svg></div>';
   }).join('');
 }
 function quad(a, b, hub, bow) {
@@ -815,6 +833,7 @@ function renderFlows() {
   const ids = {};
   c.steps.forEach((s) => { ids[s.id] = stepLevel(s); });
   let html = '';
+  const named = new Set(), gapW = S.layout === 'row' ? (cardSize().gap || 98) : 140;
   c.connectors.forEach((k) => {
     const g = S.geo[k.id];
     const path = document.getElementById('cn-' + k.id);
@@ -842,11 +861,17 @@ function renderFlows() {
     else if (last) { txt = '+' + last.toLocaleString('en-US') + (total != null ? ' · ' + total.toLocaleString('en-US') : ''); quiet = false; }
     else if (total) txt = total.toLocaleString('en-US');
     const cnt = '<span class="cnt' + (quiet ? ' zero' : '') + (last ? ' fresh' : '') + '">' + (txt || '&nbsp;') + '</span>';
-    if (g.outside) {
+    if (g.lane) {
+      const key = k.loop || k.id, first = !named.has(key);
+      named.add(key);
+      const name = first && (loop || g.outside) ? (loop ? loop.name : 'Return loop') : '';
+      html += '<div class="flow lane' + (stall ? ' stall' : '') + '" style="left:' + R(g.x) + 'px;top:' + R(g.lane.y) + 'px">' + (name ? '<span class="ln">' + esc(name) + '</span>' : '') + cnt + (k.caption ? '<span class="cap">' + esc(k.caption) + '</span>' : '') + (stall ? '<span class="sw">' + esc(k.stallCaption || 'slow') + '</span>' : '') + '</div>';
+    } else if (g.outside) {
       const ltop = Math.min(S.H - 90, g.low.y + 6), lleft = Math.max(16, Math.min(S.W - 356, g.low.x - 170));
       html += '<div class="flow loop" style="left:' + R(lleft) + 'px;top:' + R(ltop) + 'px;width:340px;height:40px"><span class="ln">' + esc(loop ? loop.name : 'Return loop') + '</span><span style="display:flex;gap:6px;align-items:baseline">' + cnt + '<span class="cap">' + esc(k.caption || '') + '</span></span></div>';
     } else {
-      html += '<div class="flow' + (stall ? ' stall' : '') + '" style="left:' + R(lx - 70) + 'px;top:' + R(ly - fh / 2) + 'px;width:140px;height:' + fh + 'px">' + cnt + '<span class="cap">' + esc(k.caption || '') + '</span>' + (stall ? '<span class="sw">' + esc(k.stallCaption || 'slow') + '</span>' : '') + '</div>';
+      const fw = S.layout === 'row' ? Math.max(48, Math.min(140, gapW - 10)) : 140;
+      html += '<div class="flow' + (stall ? ' stall' : '') + '" style="left:' + R(lx - fw / 2) + 'px;top:' + R(ly - fh / 2) + 'px;width:' + R(fw) + 'px;height:' + fh + 'px">' + cnt + '<span class="cap"' + (k.caption ? ' title="' + esc(k.caption) + '"' : '') + '>' + esc(k.caption || '') + '</span>' + (stall ? '<span class="sw">' + esc(k.stallCaption || 'slow') + '</span>' : '') + '</div>';
     }
   });
   $('#flows').innerHTML = html;
@@ -1320,7 +1345,7 @@ function applyLoaded(j, hint) {
       ingest(j, 'file');
       renderHeader();
       schedule();
-      toast('Loaded feed snapshot' + (j.generatedAt ? ' from ' + hhmmss(feedTime(j)) : '') + '. Load another to see what changed.');
+      toast('Loaded feed snapshot' + (j.generatedAt ? ' from ' + stamp(feedTime(j)) : '') + '. Load another to see what changed.');
     }
     openDrawer(false);
   }

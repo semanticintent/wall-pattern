@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+From the first wall fed by a second producer (Holdfast); see `docs/proposals/from-holdfast-2026-12.md`.
+
+- **Dates on old updates.** The status line, the "What changed" times and the load message show "yesterday 10:00" or "Thu 11 Dec 10:00" when an update isn't from today, so a feed from another day never reads as today's.
+- **Return loops in Row no longer collide.** A connector routed under the blocks gets a one-line label on its own lane, so labels can't overlap each other or the exceptions panel. A loop's name appears once, however many connectors share it. The arrow moves along the lane so the label doesn't hide it.
+- **Long captions are cut short, not clipped.** A caption between blocks is sized to the gap, ends in "…" when too long, and shows in full on hover.
+
 ## 0.2.7 — 2026-11-16
 
 Documentation only. The renderer and schemas are unchanged.

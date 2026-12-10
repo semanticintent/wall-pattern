@@ -37,6 +37,7 @@ Don't write JSON until you can answer these, in the user's words:
 - `thresholds` trigger at `>=` by default. For a number where *low* is bad (throughput, coverage), add `"direction": "below"`.
 - `cumulative: true` for counters that only grow during the window ("shipped today").
 - `stallWhen` turns a connector amber: `{ "step": "<next step id>", "stateAtLeast": "act" }` when the receiving step is in trouble, or `{ "flowBelow": 1 }` when nothing moved. Give it a one-word `stallCaption` ("short", "slow", "backing up").
+- **Keep connector captions to one or two words**, especially in Row with five or more steps: the gap between blocks shrinks as steps are added, and a longer caption is cut short with "…" (the full text shows on hover, which a wall screen never gets).
 - Colours, if any, are hex (`#RRGGBB`). Anything else is ignored and the default colour is used.
 - Start with `"layout": "row"`. Orbit suits 4–6 steps where exceptions are the story.
 - **More than one wall?** Give each a `display.accent` (hex) so screens can be told apart. Use a blue, teal, green or violet: amber, orange and red already mean Watch, Act and worse on every wall.

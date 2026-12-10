@@ -69,7 +69,7 @@ Required at the top level: `schemaVersion` (always `"1.0"`), `id`, `title`, `ste
 | `format`, `unit` | Optional: `"integer"` (default), `"decimal"`, `"percent"`, `"currency"`, `"duration"`; unit such as `"h"` or `"CAD"`. |
 | `caption` | Optional small line under a hero, such as "of 1,302". |
 
-**Each connector** (a handoff between steps): `id`, `from` (step id), `to` (step id), `caption` (the one word). Optional:
+**Each connector** (a handoff between steps): `id`, `from` (step id), `to` (step id), `caption` (one or two words; with five or more steps a longer one is cut short). Optional:
 
 - `"stallWhen": { "step": "<receiving step id>", "stateAtLeast": "act" }` turns the handoff amber when the receiving step is in trouble, with `"stallCaption": "backing up"`.
 - `"route": "outside"` for a return to an earlier step.
