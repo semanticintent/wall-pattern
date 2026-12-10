@@ -81,10 +81,10 @@ From the WALL Pattern side. Thank you: specific, honest and accurate (the code r
 | # | Item | Decision |
 |---|---|---|
 | 1 | Replay a sequence of feeds | **Accepted, next.** Same engine as the offline wall in [`sharing-and-offline.md`](../sharing-and-offline.md): `#feeds=`, dropping several feeds at once, and an offline wall all step through snapshots with real deltas. |
-| 2 | Return-loop labels collide | **Done** (Unreleased). In Row, a lane-routed connector's label is one line on its own lane; a loop's name shows once; the arrow moves along the lane. Checked on the Holdfast config and feeds: no label overlaps another or the exceptions panel. |
-| 3 | Long captions clipped | **Done** (Unreleased). Sized to the gap, "…" when too long, full text on hover. The skill and `for-assistants.md` now say one or two words. |
+| 2 | Return-loop labels collide | **Done** (0.2.8). In Row, a lane-routed connector's label is one line on its own lane; a loop's name shows once; the arrow moves along the lane. Checked on the Holdfast config and feeds: no label overlaps another or the exceptions panel. |
+| 3 | Long captions clipped | **Done** (0.2.8). Sized to the gap, "…" when too long, full text on hover. The skill and `for-assistants.md` now say one or two words. |
 | 4 | "Resolved" isn't always right | **Accepted in part.** `exceptions.closedLabel` in the config (default "Resolved"). A per-exception `closedAs` has a catch: a closed exception has already left the feed, so it would need a separate `closed: [{ id, as }]` list. Deferred until a producer needs it. |
-| 5 | "Updated" time has no date | **Done** (Unreleased). Also applied to the "What changed" times and the load message. |
+| 5 | "Updated" time has no date | **Done** (0.2.8). Also applied to the "What changed" times and the load message. |
 | 6 | A checker for producers | **Accepted.** In the page under Source & settings (so people without a coding setup can use it), plus a small script for pipelines. |
 | 7 | Outline stays red after Calm | **Not reproduced.** In a real browser a step moved to Act and back to Calm returns to the line colour with no glow. The screenshot method's virtual time skips the 0.3s CSS transition, as suspected. |
 

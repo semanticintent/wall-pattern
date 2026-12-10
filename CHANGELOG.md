@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.8 — 2026-12-10
+
+The schemas are unchanged.
 
 From the first wall fed by a second producer (Holdfast); see `docs/proposals/from-holdfast-2026-12.md`.
 
